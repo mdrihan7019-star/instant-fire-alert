@@ -1,0 +1,73 @@
+Instant Fire Alert System
+
+This project detects fire using sensors.
+When fire is detected, the controller processes
+the signal and triggers an alarm and alert system.
+
+the code is :-
+#include <SoftwareSerial.h>
+
+// SIM800L RX, TX
+SoftwareSerial sim800(10, 11);
+
+#define FLAME_SENSOR 2
+#define BUZZER 8
+
+bool fireDetected = false;
+
+void setup() {
+  pinMode(FLAME_SENSOR, INPUT);
+  pinMode(BUZZER, OUTPUT);
+
+  digitalWrite(BUZZER, LOW);
+
+  Serial.begin(9600);
+  sim800.begin(9600);
+
+  delay(3000);
+
+  Serial.println("System Ready");
+  sendSMS("Fire Detection System Activated");
+}
+
+void loop() {
+  int flameState = digitalRead(FLAME_SENSOR);
+
+  if (flameState == LOW && !fireDetected) {  
+    // Flame sensor usually gives LOW when fire detected
+    fireDetected = true;
+
+    Serial.println("🔥 Fire Detected!");
+    digitalWrite(BUZZER, HIGH);
+
+    sendSMS("ALERT! 🔥 Fire Detected! Immediate Action Required!");
+  }
+
+  if (flameState == HIGH) {
+    fireDetected = false;
+    digitalWrite(BUZZER, LOW);
+  }
+
+  delay(500);
+}
+
+void sendSMS(String message) {
+  Serial.println("Sending SMS...");
+  
+  sim800.println("AT");
+  delay(1000);
+
+  sim800.println("AT+CMGF=1");  // SMS text mode
+  delay(1000);
+
+  sim800.println("AT+CMGS=\"+1234567890\""); // 🔴 Replace with your phone number
+  delay(1000);
+
+  sim800.print(message);
+  delay(500);
+
+  sim800.write(26); // CTRL+Z to send SMS
+  delay(5000);
+
+  Serial.println("SMS Sent");
+}
